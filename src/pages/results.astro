@@ -1,0 +1,110 @@
+---
+import Base from '../layouts/Base.astro';
+import AudioPlayer from '../components/AudioPlayer.astro';
+import Icon from '../components/Icon.astro';
+import { RESULTS, RESULTS_AS_OF } from '../data/results';
+import { url, fmtNum } from '../lib/url';
+
+const asOf = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+  new Date(RESULTS_AS_OF)
+);
+---
+<Base
+  title="Client results"
+  path="results/"
+  description="Meetings booked each week for Hubjoy, Upsec, Reach the People and Frontrunner, with recordings of calls that booked meetings."
+>
+  <section class="wrap page-intro">
+    <h1>Client results</h1>
+    <p class="lede">What we book for the clients we call for, measured as meetings on their calendar each week.</p>
+    <p class="asof">Numbers as of <time datetime={RESULTS_AS_OF}>{asOf}</time>.</p>
+  </section>
+
+  <section class="wrap ledger" aria-label="Results by client">
+    <ul>
+      {RESULTS.map((r) => (
+        <li class="row" id={r.id}>
+          <div class="row__who">
+            <h2>{r.client}</h2>
+            <span class="chip">{r.industry}</span>
+          </div>
+          <div class="row__fig">
+            {r.meetingsPerWeek !== undefined ? (
+              <p>
+                <span class="fig num">{fmtNum(r.meetingsPerWeek, Number.isInteger(r.meetingsPerWeek) ? 0 : 1)}</span>
+                <span class="fig__unit">meetings a week, on average</span>
+              </p>
+            ) : (
+              <p>
+                <span class="fig fig--status">{r.status}</span>
+              </p>
+            )}
+          </div>
+          <div class="row__ctx">
+            {r.context.map((line) => <p>{line}</p>)}
+            {r.recordings.length > 0 && (
+              <div class="row__rec">
+                {r.recordings.map((rec) =>
+                  rec.kind === 'file' ? (
+                    <AudioPlayer src={rec.src} title={rec.title} size="sm" />
+                  ) : (
+                    <a class="link" href={rec.href} rel="noopener">{rec.title}<Icon name="external" size={16} /></a>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="wrap results-cta" aria-labelledby="rcta">
+    <h2 id="rcta">Want numbers like these for your market?</h2>
+    <p class="lede">Every market is different. Use the calculator for an estimate, or book a call and we will give you a straight answer.</p>
+    <div class="results-cta__actions">
+      <a class="btn" href={url('book/')}>Book a call</a>
+      <a class="btn btn--quiet" href={url('pricing/#roi')}>Estimate your return</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .asof { margin-top: 1rem; font-size: var(--t-sm); color: var(--ink-soft); }
+  .ledger ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-strong); }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 5fr);
+    gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem);
+    padding-block: clamp(2rem, 4vw, 3rem);
+    border-bottom: 1px solid var(--line-strong);
+    scroll-margin-top: calc(var(--header-h) + 1rem);
+  }
+  .row__who h2 { font-size: var(--t-2xl); margin-bottom: 0.9rem; }
+  .fig {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(4rem, 2.5rem + 5vw, 7rem);
+    line-height: 0.85;
+    letter-spacing: -0.02em;
+  }
+  .fig--status { font-size: var(--t-xl); line-height: 1.05; max-width: 10ch; }
+  .fig__unit { display: block; margin-top: 0.6rem; font-size: var(--t-sm); color: var(--ink-soft); }
+  .row__ctx p + p { margin-top: 0.4rem; color: var(--ink-soft); }
+  .row__ctx p:first-child { font-weight: 600; }
+  .row__rec { margin-top: 1.25rem; display: grid; gap: 1rem; max-width: 420px; }
+
+  .results-cta { padding-block: var(--section); }
+  .results-cta h2 { max-width: 16ch; }
+  .results-cta .lede { margin: 1rem 0 2rem; }
+  .results-cta__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+  @media (max-width: 900px) {
+    .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .row__ctx { grid-column: 1 / -1; }
+  }
+  @media (max-width: 520px) {
+    .row { grid-template-columns: 1fr; }
+  }
+</style>

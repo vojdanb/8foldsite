@@ -1,33 +1,36 @@
 # Eightfold Systems website
 
-Astro 5 static site. Each section is its own component, and all copy, prices and numbers live in `src/data/site.ts`.
-
-## Run it
+Astro, static, multi-page. Deployed to GitHub Pages (`https://vojdanb.github.io/8foldsite/`) by `.github/workflows/deploy.yml` on every push to `main`.
 
 ```bash
 npm install
-npm run dev      # http://localhost:4321
-npm run build    # outputs dist/
+npm run dev       # http://localhost:4321/8foldsite/
+npm run build && npm run preview
 ```
 
-## Before launch
+## Editing content
 
-1. **Callers**: put photos in `public/team/` (4:5 portrait, about 800×1000 JPG) and audio in `public/audio/` (MP3, 96 to 128 kbps mono is plenty). Then set `photo`, `intro` and `call` for each caller in `src/data/site.ts`.
-2. **Case studies**: fill in the `cases` array. Empty fields show as open lines, so it never looks broken.
-3. **FAQ**: rewrite the two answers marked `draft: true` (start time and minimum term), then remove the flag.
-4. **Plan inclusions**: replace the sample `included` list.
-5. **Booking**: the widget only collects the request. Pick one way to send it:
-   - Cal.com: create an event type and replace the widget with their inline embed (`@calcom/embed-react` or the plain script snippet), or call their API from a serverless function.
-   - HubSpot Meetings: swap in their embed if you already run HubSpot.
-   - A form endpoint such as Formspree or Basin: POST the `FormData` where the `TODO` comment sits in `src/components/Booking.astro`.
-6. **Domain**: set `site` in `astro.config.mjs`.
+All copy and numbers live in `src/data/`:
 
-## Deploy
+| File | What it holds |
+|---|---|
+| `site.ts` | Site name, description, nav, `CAL_LINK` (Cal.com event), footer email |
+| `home.ts` | Home hero, example briefs, client strip, sections |
+| `howItWorks.ts` | The five steps and every mock panel's content |
+| `callers.ts` | Callers (add one here; `draft: true` = placeholder bio) |
+| `results.ts` | Client results, as-of date, recordings |
+| `pricing.ts` | Plans, inclusions, ROI calculator assumptions |
+| `faq.ts` | FAQ on the Book page (`draft: true` = answer to confirm) |
+| `credits.ts` | Photo credits shown in the footer |
 
-Push to GitHub, then import the repo in Vercel, Netlify or Cloudflare Pages. All three detect Astro on their own (build command `npm run build`, output `dist`). Point your domain's DNS at the host and turn on HTTPS.
+## Assets to drop in
 
-## After launch
+- Caller portraits: `public/callers/<id>.jpg` (4:5). Missing files show a monogram tile.
+- Caller audio: `public/audio/<id>-intro.mp3` and `public/audio/<id>-booked.mp3`. Missing files show "Recording coming soon".
+- Result recordings: the paths in `results.ts` (`public/audio/hubjoy-call-1.mp3`, `public/audio/upsec-call-1.mp3`), or switch a recording to `{ kind: 'link', href, title }`.
 
-- Add Plausible or GA4, and track three events: calculator used, a recording played, call booked.
-- Run Lighthouse in Chrome DevTools before you share the link.
-- Submit the sitemap in Google Search Console (`npx astro add sitemap` sets one up).
+Rebuild after adding files: the site checks for them at build time.
+
+## Design
+
+`DESIGN-PLAN.md` (tokens, layout, references), `PRODUCT.md` (product context), `design-system/eightfold-systems/MASTER.md` (rules). Tokens are in `src/styles/global.css`.

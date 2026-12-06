@@ -1,50 +1,76 @@
 ---
-const { title = 'Eightfold Systems', description = 'Outsourced cold calling with the math out loud.' } = Astro.props;
+import '@fontsource-variable/sofia-sans-condensed/wght.css';
+import '@fontsource-variable/instrument-sans/wght.css';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { SITE } from '../data/site';
+import { url } from '../lib/url';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Path of this page relative to the site base, e.g. 'pricing/'. */
+  path?: string;
+  ogImage?: string;
+  jsonLd?: object;
+}
+const { title, description, path = '', ogImage, jsonLd } = Astro.props;
+const fullTitle = path === '' ? `${SITE.name}: ${title}` : `${title} | ${SITE.name}`;
+const canonical = new URL(url(path), Astro.site).href;
+const og = new URL(ogImage ?? url('og.jpg'), Astro.site).href;
 ---
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title>
-<meta name="description" content={description}>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
-<style is:global>
-/*
-VOICE   plain-spoken, numerate, a little dry. Says the real numbers first.
-IDEA    a call log: every dial is a mark, a meeting is the one mark that lights up.
-PICTURE the 300-dial board in the hero, one lit dot = one booked meeting.
-COLOUR  white ground, cobalt #1B4DFF as the working colour, pale blue zones, coral only for "booked".
-TYPE    Archivo semi-expanded for headings, Source Sans 3 for reading, tabular figures.
-*/
-:root{color-scheme:light dark;
-  --bg:light-dark(#ffffff,#0c1224);--ink:light-dark(#0e1630,#e8edff);--muted:light-dark(#4a5578,#a7b1d4);
-  --blue:light-dark(#1b4dff,#6b8cff);--blue-ink:light-dark(#ffffff,#0c1224);--pale:light-dark(#eef3ff,#141d3a);
-  --line:light-dark(#d8e0f4,#27314f);--coral:#ff5a36;--card:light-dark(#ffffff,#111a33)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:80px;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
-h1,h2,h3{font-family:Archivo,system-ui,sans-serif;font-stretch:112%;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.01em}
-h2{font-size:clamp(30px,4vw,46px);font-weight:750}
-h3{font-size:20px;font-weight:700;line-height:1.2}
-p{margin:0}
-a{color:inherit}
-.wrap{max-width:1240px;margin:0 auto}
-.band{padding:clamp(56px,8vw,112px) max(5vw,16px)}
-.lede{color:var(--muted);max-width:60ch;margin-top:16px;font-size:18px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font:600 16px/1 "Source Sans 3",sans-serif;text-decoration:none;border:2px solid var(--blue);background:var(--blue);color:var(--blue-ink);cursor:pointer}
-.btn.ghost{background:transparent;color:var(--blue)}
-.btn:hover{filter:brightness(1.08)}
-:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
-.sample{font-size:13px;color:var(--muted);margin-top:14px}
-.sample::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--coral);margin-right:8px;vertical-align:1px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
-</style>
-</head>
-<body>
-<slot />
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#fffff9" />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <link rel="icon" href={url('favicon-32.png')} sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href={url('apple-touch-icon.png')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={og} />
+    <slot name="head" />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <Header current={path} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+  </body>
 </html>
+
+<style is:global>
+  .skip {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 100;
+    padding: 0.75rem 1.1rem;
+    border-radius: var(--r-pill);
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(-160%);
+  }
+  .skip:focus-visible { transform: none; }
+  main:focus { outline: none; }
+</style>

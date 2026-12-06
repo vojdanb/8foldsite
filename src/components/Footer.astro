@@ -1,39 +1,78 @@
 ---
 import Logo from './Logo.astro';
+import { NAV, PRIMARY_CTA, SITE } from '../data/site';
+import { CREDITS } from '../data/credits';
+import { url } from '../lib/url';
 ---
-<style>
-footer{background:var(--ink);color:var(--bg);padding:48px max(5vw,16px) 96px}
-.f{display:flex;flex-wrap:wrap;gap:24px 48px;justify-content:space-between;align-items:flex-start}
-.brand{display:flex;align-items:center;gap:10px;font:700 19px Archivo,sans-serif;font-stretch:112%}
-nav{display:flex;flex-wrap:wrap;gap:12px 24px}
-nav a{text-decoration:none;opacity:.8}nav a:hover{opacity:1}
-small{display:block;margin-top:28px;opacity:.6;font-size:14px}
-.player{position:fixed;left:50%;bottom:16px;transform:translate(-50%,150%);z-index:30;width:min(560px,calc(100% - 24px));background:var(--ink);color:var(--bg);border-radius:18px;padding:12px 14px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:12px;align-items:center;box-shadow:0 12px 30px rgba(14,22,48,.3);transition:transform .25s ease,visibility .25s;visibility:hidden}
-.player.show{transform:translate(-50%,0);visibility:visible}
-.player button{width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;font-size:18px}
-#pToggle{background:var(--coral);color:#fff}
-#pClose{background:transparent;color:inherit;font-size:24px}
-.ptitle{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pbar{height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin-top:6px}
-.pbar i{display:block;height:100%;width:0;background:var(--coral);border-radius:2px}
-.pmsg{font-size:13px;opacity:.75}
-</style>
-
-<footer>
+<footer class="ftr">
   <div class="wrap">
-    <div class="f">
-      <div class="brand"><Logo /> Eightfold Systems</div>
+    <div class="ftr__top">
+      <div class="ftr__brand">
+        <a href={url('')} class="ftr__home" aria-label="Eightfold Systems, home"><Logo size={34} /></a>
+        <p class="muted">Done-for-you cold calling for B2B teams selling into the US, the UK and Europe.</p>
+      </div>
       <nav aria-label="Footer">
-        <a href="#method">Method</a><a href="#roi">ROI calculator</a><a href="#pricing">Pricing</a><a href="#team">Callers</a><a href="#calls">Recordings</a><a href="#cases">Case studies</a><a href="#faq">FAQ</a><a href="#book">Book a call</a>
+        <ul>
+          {NAV.map((n) => <li><a href={url(n.href)}>{n.label}</a></li>)}
+          <li><a href={url(PRIMARY_CTA.href)}>{PRIMARY_CTA.label}</a></li>
+        </ul>
       </nav>
     </div>
-    <small>© {new Date().getFullYear()} Eightfold Systems</small>
+    <div class="ftr__base">
+      <p>© {SITE.year} {SITE.name}</p>
+      <p class="ftr__credits">
+        Photos from Unsplash:{' '}
+        {CREDITS.map((c, i) => (
+          <>
+            <a href={c.url} rel="noopener">{c.label}</a>{i < CREDITS.length - 1 ? ', ' : '.'}
+          </>
+        ))}
+      </p>
+    </div>
   </div>
 </footer>
 
-<div class="player" id="player" role="region" aria-label="Audio player">
-  <button id="pToggle" aria-label="Pause">❚❚</button>
-  <div><div class="ptitle" id="pTitle"></div><div class="pbar"><i id="pBar"></i></div><div class="pmsg" id="pMsg"></div></div>
-  <button id="pClose" aria-label="Close player">×</button>
-</div>
-<audio id="audio" preload="none"></audio>
+<style>
+  .ftr {
+    margin-top: 0;
+    padding-block: clamp(3.5rem, 6vw, 5rem) 2rem;
+    border-top: 1px solid var(--line);
+  }
+  .ftr__top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2.5rem;
+  }
+  .ftr__brand { max-width: 34ch; }
+  .ftr__brand p { margin-top: 1rem; }
+  .ftr__home { display: inline-flex; min-height: 44px; align-items: center; text-decoration: none; }
+  .ftr ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(9rem, auto));
+    gap: 0 2.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ftr nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .ftr nav a:hover { color: var(--ember-deep); text-decoration: underline; }
+  .ftr__base {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    font-size: var(--t-xs);
+    color: var(--ink-soft);
+  }
+  .ftr__credits a { color: inherit; }
+</style>

@@ -1,0 +1,126 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import HowMock from '../components/HowMock.astro';
+import { INTRO, STEPS } from '../data/howItWorks';
+import { url } from '../lib/url';
+---
+<Base
+  title="How it works"
+  path="how-it-works/"
+  description="Pick your caller, agree who to call, build the script together, then we dial every day and book qualified meetings into your calendar."
+>
+  <section class="wrap page-intro">
+    <h1>{INTRO.title}</h1>
+    <p class="lede">{INTRO.body}</p>
+  </section>
+
+  <ol class="steps">
+    {STEPS.map((s, i) => (
+      <li class="step" id={s.id} aria-labelledby={`${s.id}-title`}>
+        <div class="step__bar">
+          <div class="wrap step__bar-in">
+            <span class="chip step__chip">
+              <Icon name={s.icon} size={16} />
+              {s.chip}
+              <span class="visually-hidden">, step {i + 1} of {STEPS.length}</span>
+            </span>
+          </div>
+        </div>
+        <div class="wrap">
+          <div class="step__copy">
+            <h2 id={`${s.id}-title`} class="step__title" data-fill>{s.title}</h2>
+            <p class="step__body">{s.body}</p>
+          </div>
+          <HowMock id={s.id} />
+        </div>
+      </li>
+    ))}
+  </ol>
+
+  <section class="wrap next" aria-labelledby="next-title">
+    <h2 id="next-title">Start with the first step</h2>
+    <p class="lede">Hear the callers, then book a call and tell us who you want to reach.</p>
+    <div class="next__actions">
+      <a class="btn" href={url('book/')}>Book a call</a>
+      <a class="btn btn--quiet" href={url('callers/')}>Hear the callers</a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Fill each step heading word by word as it scrolls up the screen.
+  const heads = [...document.querySelectorAll<HTMLElement>('[data-fill]')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const words = heads.map((h) => {
+    const parts = (h.textContent || '').trim().split(/\s+/);
+    const sr = `<span class="visually-hidden">${parts.join(' ')}</span>`;
+    h.innerHTML = sr + `<span aria-hidden="true">${parts.map((w) => `<span class="w">${w}</span>`).join(' ')}</span>`;
+    return [...h.querySelectorAll<HTMLElement>('.w')];
+  });
+  let raf = 0;
+  const update = () => {
+    raf = 0;
+    const vh = innerHeight;
+    heads.forEach((h, k) => {
+      const ws = words[k];
+      if (reduce.matches) { ws.forEach((w) => w.classList.add('on')); return; }
+      const top = h.getBoundingClientRect().top;
+      // 0 when the heading sits at 85% of the viewport, 1 when it reaches 45%.
+      const p = Math.min(1, Math.max(0, (vh * 0.85 - top) / (vh * 0.4)));
+      ws.forEach((w, i) => w.classList.toggle('on', p * ws.length > i + 0.15));
+    });
+  };
+  const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
+  reduce.addEventListener('change', update);
+  update();
+</script>
+
+<style>
+  .steps { margin: 0; padding: 0; list-style: none; }
+  .step { position: relative; padding-bottom: clamp(4.5rem, 9vw, 8rem); }
+
+  .step__bar {
+    position: sticky;
+    top: calc(var(--header-h) - 1px);
+    z-index: 5;
+    pointer-events: none;
+  }
+  .step__bar-in { position: relative; padding-block: 0.75rem; }
+  .step__bar-in::before {
+    content: '';
+    position: absolute;
+    left: var(--gutter);
+    right: var(--gutter);
+    top: 50%;
+    height: 1px;
+    background: var(--line-strong);
+  }
+  .step__chip {
+    position: relative;
+    pointer-events: auto;
+    box-shadow: 0 0 0 6px var(--paper);
+  }
+
+  .step__copy {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 1.5rem clamp(2rem, 5vw, 5rem);
+    align-items: end;
+    padding-block: clamp(2rem, 4vw, 3.5rem) clamp(1.75rem, 3vw, 2.5rem);
+  }
+  .step__title { font-size: clamp(3rem, 1.5rem + 5.6vw, 6.25rem); line-height: 0.9; }
+  .step__title :global(.w) { color: var(--ink-faint); transition: color 320ms var(--ease); }
+  .step__title :global(.w.on) { color: var(--ink); }
+  .step__body { color: var(--ink-soft); font-size: var(--t-md); line-height: 1.45; max-width: 40ch; }
+
+  .next { padding-block: clamp(2rem, 4vw, 4rem) var(--section); }
+  .next .lede { margin-top: 1rem; }
+  .next__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+
+  @media (max-width: 860px) {
+    .step__copy { grid-template-columns: 1fr; }
+  }
+</style>

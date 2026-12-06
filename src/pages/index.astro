@@ -1,92 +1,500 @@
 ---
+import { Picture } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import Hero from '../components/Hero.astro';
-import Method from '../components/Method.astro';
-import Roi from '../components/Roi.astro';
-import Pricing from '../components/Pricing.astro';
-import Team from '../components/Team.astro';
-import Proof from '../components/Proof.astro';
-import Faq from '../components/Faq.astro';
-import Booking from '../components/Booking.astro';
-import Footer from '../components/Footer.astro';
+import AudioPlayer from '../components/AudioPlayer.astro';
+import CallerPortrait from '../components/CallerPortrait.astro';
+import Icon from '../components/Icon.astro';
+import { HERO, CLIENT_STRIP, WHAT_WE_DO, CALLERS_TEASER, RESULTS_TEASER, CLOSING } from '../data/home';
+import { CALLERS, getCaller } from '../data/callers';
+import { RESULTS } from '../data/results';
+import { SITE } from '../data/site';
+import { url } from '../lib/url';
+import heroImg from '../assets/photos/hero.jpg';
+import deskImg from '../assets/photos/1525182008055-f88b95ff7980.jpg';
+import teamImg from '../assets/photos/1531482615713-2afd69097998.jpg';
+
+const teaserCallers = CALLERS_TEASER.ids.map((id) => getCaller(id)!).filter(Boolean);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfessionalService',
+  name: SITE.name,
+  description: SITE.description,
+  url: new URL(url(''), Astro.site).href,
+  areaServed: ['United States', 'United Kingdom', 'Europe'],
+};
 ---
-<Base title="Eightfold Systems: outsourced cold calling">
-  <Hero />
-  <Method />
-  <Roi />
-  <Pricing />
-  <Team />
-  <Proof />
-  <Faq />
-  <Booking />
-  <Footer />
+<Base title="Done-for-you cold calling" description={SITE.description} jsonLd={jsonLd}>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero__head">
+      <h1 id="hero-title" class="hero__title">
+        <span class="hero__lead">{HERO.titleLead}</span>
+        <span class="glow" data-text={HERO.titleGlow}>{HERO.titleGlow}</span>
+      </h1>
+      <p class="hero__sub">{HERO.sub}</p>
+    </div>
 
-  <script is:inline>
-  {
-    // One audio player for every play button on the page.
-    const audio = document.getElementById('audio');
-    const player = document.getElementById('player');
-    const bar = document.getElementById('pBar');
-    const msg = document.getElementById('pMsg');
-    const toggle = document.getElementById('pToggle');
-    let current = null;
+    <div class="wrap">
+      <div class="hero__stage">
+        <Picture
+          src={heroImg}
+          alt=""
+          class="hero__img"
+          formats={['avif', 'webp']}
+          widths={[640, 960, 1400, 2000]}
+          sizes="(min-width: 1304px) 1240px, calc(100vw - 2.5rem)"
+          loading="eager"
+          fetchpriority="high"
+        />
+        <form class="brief" action={url('book/')} method="get" data-brief>
+          <label class="brief__label" for="brief-input">{HERO.cardLabel}</label>
+          <div class="brief__row">
+            <input
+              id="brief-input"
+              class="brief__input"
+              name="brief"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder={HERO.briefs[0]}
+              data-briefs={JSON.stringify(HERO.briefs)}
+            />
+            <button class="btn brief__go" type="submit">{HERO.cardButton}</button>
+          </div>
+        </form>
+        <button class="hero__pause" type="button" aria-pressed="false" data-motion-toggle>
+          <span class="hero__pause-icon hero__pause-icon--pause"><Icon name="pause" size={16} /></span>
+          <span class="hero__pause-icon hero__pause-icon--play"><Icon name="play" size={16} /></span>
+          <span data-motion-label>Pause animation</span>
+        </button>
+      </div>
 
-    const mark = (on) => {
-      document.querySelectorAll('[data-src]').forEach((b) => {
-        const hit = on && b.dataset.src === audio.dataset.src;
-        b.classList.toggle('on', hit);
-        b.closest('.call')?.classList.toggle('on', hit);
-      });
-      toggle.textContent = on ? '❚❚' : '▶';
-      toggle.setAttribute('aria-label', on ? 'Pause' : 'Play');
-    };
+      <div class="clients">
+        <p class="clients__label">{CLIENT_STRIP.label}</p>
+        <ul class="clients__list">
+          {CLIENT_STRIP.clients.map((c) => <li>{c}</li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
 
-    document.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-src]'); if (!b) return;
-      if (audio.dataset.src === b.dataset.src && !audio.paused) { audio.pause(); return; }
-      if (audio.dataset.src !== b.dataset.src) { audio.src = b.dataset.src; audio.dataset.src = b.dataset.src; }
-      document.getElementById('pTitle').textContent = b.dataset.title;
-      msg.textContent = 'Loading…'; bar.style.width = '0';
-      player.classList.add('show');
-      audio.play().then(() => { msg.textContent = ''; }).catch(() => {
-        msg.textContent = 'No recording uploaded yet. Add ' + b.dataset.src.split('/').pop() + ' to public/audio.';
-        mark(false);
-      });
-    });
-    audio.addEventListener('play', () => mark(true));
-    audio.addEventListener('pause', () => mark(false));
-    audio.addEventListener('ended', () => mark(false));
-    audio.addEventListener('error', () => { msg.textContent = 'No recording uploaded yet for this caller.'; mark(false); });
-    audio.addEventListener('timeupdate', () => { if (audio.duration) bar.style.width = (audio.currentTime / audio.duration) * 100 + '%'; });
-    toggle.addEventListener('click', () => { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); });
-    document.getElementById('pClose').addEventListener('click', () => { audio.pause(); player.classList.remove('show'); });
+  <section class="band section what" aria-labelledby="what-title">
+    <div class="wrap what__grid">
+      <div class="what__copy">
+        <h2 id="what-title">{WHAT_WE_DO.heading}</h2>
+        <p class="lede what__intro">{WHAT_WE_DO.intro}</p>
+        <ul class="what__list">
+          {WHAT_WE_DO.items.map((item) => (
+            <li>
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div class="what__photo">
+        <Picture
+          src={deskImg}
+          alt="A caller in glasses smiling while talking on a desk phone in a bright office"
+          formats={['avif', 'webp']}
+          widths={[480, 720, 1000]}
+          sizes="(min-width: 960px) 520px, 100vw"
+          class="photo"
+        />
+      </div>
+    </div>
+  </section>
 
-    // Caller filters.
-    document.querySelector('.filters')?.addEventListener('click', (e) => {
-      const c = e.target.closest('.chip'); if (!c) return;
-      document.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
-      document.querySelectorAll('.rep').forEach((r) => {
-        r.hidden = c.dataset.f !== 'all' && !r.dataset.focus.split('|').includes(c.dataset.f);
-      });
-    });
+  <section class="section callers-teaser" aria-labelledby="callers-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 id="callers-title">{CALLERS_TEASER.heading}</h2>
+          <p class="lede">{CALLERS_TEASER.body}</p>
+        </div>
+        <a class="link" href={url('callers/')}>{CALLERS_TEASER.link}<Icon name="arrow" size={18} /></a>
+      </div>
+      <ul class="ct__grid">
+        {teaserCallers.map((c) => (
+          <li class="ct">
+            <CallerPortrait caller={c} />
+            <div class="ct__body">
+              <h3><a href={url(`callers/#${c.id}`)}>{c.name}</a></h3>
+              <p class="ct__langs">{c.languages.join(', ')}</p>
+              <p class="ct__line">{c.line}</p>
+              <AudioPlayer src={`audio/${c.id}-intro.mp3`} title="Voice intro" owner={c.name} size="sm" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
 
-    // Caller profiles open in a dialog and get a shareable link: /#rep-ana
-    const openRep = () => {
-      const id = location.hash.slice(1);
-      document.querySelectorAll('dialog[open]').forEach((d) => { if (d.id !== id) d.close(); });
-      const d = id.startsWith('rep-') && document.getElementById(id);
-      if (d && !d.open) d.showModal();
-    };
-    document.addEventListener('click', (e) => {
-      const o = e.target.closest('[data-open]');
-      if (o) { location.hash = 'rep-' + o.dataset.open; return; }
-      if (e.target.closest('[data-close]') || e.target.tagName === 'DIALOG') e.target.closest('dialog').close();
-    });
-    document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', () => {
-      if (location.hash === '#' + d.id) history.replaceState(null, '', location.pathname + location.search);
-    }));
-    window.addEventListener('hashchange', openRep);
-    openRep();
-  }
-  </script>
+  <section class="section results-teaser" aria-labelledby="results-title">
+    <div class="wrap rt">
+      <div class="rt__head">
+        <h2 id="results-title">Clients we call for</h2>
+        <p class="lede">Named clients, real weekly numbers and recordings of calls that booked meetings.</p>
+        <a class="link" href={url('results/')}>{RESULTS_TEASER.link}<Icon name="arrow" size={18} /></a>
+      </div>
+      <ul class="rt__list">
+        {RESULTS.map((r) => (
+          <li>
+            <span class="rt__client">{r.client}</span>
+            <span class="rt__industry">{r.industry}</span>
+            <span class="rt__what">{r.summary}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section closing" aria-labelledby="closing-title">
+    <div class="wrap closing__grid">
+      <Picture
+        src={teamImg}
+        alt="Two colleagues at a desk, one on the phone while the other works on a laptop"
+        formats={['avif', 'webp']}
+        widths={[480, 720, 1000, 1400]}
+        sizes="(min-width: 960px) 620px, 100vw"
+        class="photo closing__photo"
+      />
+      <div class="closing__copy">
+        <h2 id="closing-title">{CLOSING.heading}</h2>
+        <p class="lede">{CLOSING.body}</p>
+        <a class="btn" href={url('book/')}>{CLOSING.button}</a>
+      </div>
+    </div>
+  </section>
 </Base>
+
+<script>
+  // Hero: type example briefs into the placeholder, and the pause control for hero motion.
+  const input = document.querySelector<HTMLInputElement>('#brief-input');
+  const toggle = document.querySelector<HTMLButtonElement>('[data-motion-toggle]');
+  const toggleLabel = document.querySelector<HTMLElement>('[data-motion-label]');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let paused = reduce.matches;
+
+  if (input && toggle && toggleLabel) {
+    const briefs: string[] = JSON.parse(input.dataset.briefs || '[]');
+    let b = 0, i = 0, deleting = false, timer = 0;
+
+    const tick = () => {
+      if (paused || document.activeElement === input || input.value) return;
+      const text = briefs[b];
+      if (!deleting) {
+        i++;
+        input.placeholder = text.slice(0, i);
+        if (i >= text.length) { deleting = true; timer = window.setTimeout(tick, 2200); return; }
+        timer = window.setTimeout(tick, 38 + Math.random() * 45);
+      } else {
+        i -= 2;
+        input.placeholder = text.slice(0, Math.max(i, 0)) || ' ';
+        if (i <= 0) { deleting = false; i = 0; b = (b + 1) % briefs.length; timer = window.setTimeout(tick, 420); return; }
+        timer = window.setTimeout(tick, 18);
+      }
+    };
+    const start = () => {
+      clearTimeout(timer);
+      if (paused) return;
+      // Begin by erasing the brief already shown, so there is never an empty card.
+      i = briefs[b].length; deleting = true; input.placeholder = briefs[b];
+      timer = window.setTimeout(tick, 1800);
+    };
+    const stop = () => { clearTimeout(timer); input.placeholder = briefs[b]; };
+
+    const setPaused = (p: boolean) => {
+      paused = p;
+      document.documentElement.classList.toggle('motion-paused', p);
+      toggle.setAttribute('aria-pressed', String(p));
+      toggleLabel.textContent = p ? 'Play animation' : 'Pause animation';
+      p ? stop() : start();
+    };
+    toggle.addEventListener('click', () => setPaused(!paused));
+    reduce.addEventListener('change', (e) => setPaused(e.matches));
+    input.addEventListener('focus', stop);
+    input.addEventListener('blur', () => { if (!input.value) start(); });
+    setPaused(paused);
+
+    // Empty brief: just go to the booking page.
+    input.form?.addEventListener('submit', (e) => {
+      if (!input.value.trim()) { e.preventDefault(); location.href = input.form!.action; }
+    });
+  }
+</script>
+
+<style>
+  /* ---------- Hero ---------- */
+  .hero { padding-top: clamp(2.5rem, 1rem + 5vw, 5.5rem); }
+  .hero__head { text-align: center; }
+  .hero__title {
+    font-size: var(--t-hero);
+    font-weight: 900;
+    line-height: 0.86;
+    letter-spacing: -0.025em;
+  }
+  .hero__lead, .glow { display: block; }
+  .glow {
+    position: relative;
+    isolation: isolate;
+    padding-bottom: 0.06em;
+    background: var(--shimmer);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 11s linear infinite;
+  }
+  .glow::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: inherit;
+    background-size: inherit;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: blur(26px);
+    opacity: 0.5;
+    animation: shimmer 11s linear infinite, breathe 5.5s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  @keyframes shimmer { to { background-position: -220% 0; } }
+  @keyframes breathe { from { opacity: 0.28; } to { opacity: 0.6; } }
+  :global(.motion-paused) .glow,
+  :global(.motion-paused) .glow::after { animation-play-state: paused; }
+
+  .hero__sub {
+    max-width: 46ch;
+    margin: 1.75rem auto 0;
+    font-size: var(--t-md);
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+
+  .hero__stage {
+    position: relative;
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    background: #b69378;
+  }
+  .hero__stage :global(.hero__img) {
+    width: 100%;
+    aspect-ratio: 16 / 7.2;
+    object-fit: cover;
+  }
+
+  .brief {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(680px, calc(100% - 3rem));
+    transform: translate(-50%, -50%);
+    padding: 1.25rem 1.25rem 1.25rem 1.5rem;
+    border-radius: var(--r-md);
+    background: var(--white);
+    box-shadow: var(--float);
+  }
+  .brief__label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: var(--t-sm);
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+  .brief__row { display: flex; align-items: center; gap: 1rem; }
+  .brief__input {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: clamp(1.1rem, 0.9rem + 0.8vw, 1.4rem);
+    font-weight: 500;
+    color: var(--ink);
+    text-overflow: ellipsis;
+  }
+  .brief__input::placeholder { color: var(--ink); opacity: 1; }
+  .brief__input:focus::placeholder { color: var(--ink-faint); }
+  .brief__input:focus-visible { outline: none; }
+  .brief:has(.brief__input:focus-visible) { outline: 3px solid var(--ember); outline-offset: 3px; }
+
+  .hero__pause {
+    position: absolute;
+    right: 1rem;
+    bottom: 1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: rgba(255, 255, 249, 0.9);
+    color: var(--ink);
+    font-size: var(--t-xs);
+    font-weight: 600;
+  }
+  .hero__pause:hover { background: var(--white); }
+  .hero__pause-icon { line-height: 0; }
+  .hero__pause-icon--play,
+  .hero__pause[aria-pressed='true'] .hero__pause-icon--pause { display: none; }
+  .hero__pause[aria-pressed='true'] .hero__pause-icon--play { display: block; }
+
+  .clients {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.5rem 2.5rem;
+    padding-block: 2.25rem 0.5rem;
+  }
+  .clients__label { font-size: var(--t-sm); color: var(--ink-soft); }
+  .clients__list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 2.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .clients__list li {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--t-lg);
+    letter-spacing: -0.01em;
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 760px) {
+    .hero__head { text-align: left; }
+    .hero__sub { margin-left: 0; }
+    .hero__stage :global(.hero__img) { aspect-ratio: 4 / 5; }
+    .brief { top: auto; bottom: 4.5rem; transform: translateX(-50%); width: calc(100% - 2rem); padding: 1rem; }
+    .brief__row { flex-direction: column; align-items: stretch; gap: 0.5rem; }
+    .brief__go { width: 100%; }
+    .hero__pause { right: 1rem; bottom: 1rem; }
+    .clients { justify-content: flex-start; }
+    .clients__list { justify-content: flex-start; gap: 0.25rem 1.5rem; }
+    .clients__list li { font-size: var(--t-md); }
+  }
+
+  /* ---------- Shared ---------- */
+  .photo { width: 100%; height: auto; border-radius: var(--r-lg); }
+  .sec-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: 1rem 2rem;
+    margin-bottom: clamp(2rem, 4vw, 3.5rem);
+  }
+  .sec-head .lede { margin-top: 1rem; }
+
+  /* ---------- What we do ---------- */
+  .what__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(2.5rem, 6vw, 6rem);
+    align-items: center;
+  }
+  .what__intro { margin-top: 1.25rem; }
+  .what__list { margin: 2.5rem 0 0; padding: 0; list-style: none; }
+  .what__list li {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    gap: 0.5rem 2rem;
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--line-strong);
+  }
+  .what__list li:last-child { border-bottom: 1px solid var(--line-strong); }
+  .what__list h3 { font-size: var(--t-md); line-height: 1.1; }
+  .what__list p { color: var(--ink-soft); }
+  .what__photo :global(.photo) { aspect-ratio: 4 / 5; object-fit: cover; }
+
+  @media (max-width: 959px) {
+    .what__grid { grid-template-columns: 1fr; }
+    .what__photo { order: -1; }
+    .what__photo :global(.photo) { aspect-ratio: 3 / 2; }
+  }
+  @media (max-width: 640px) {
+    .what__list li { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- Callers teaser ---------- */
+  .ct__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.25rem, 2.5vw, 2rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ct__body { padding-top: 1.1rem; }
+  .ct h3 { font-size: var(--t-xl); }
+  .ct h3 a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+  .ct h3 a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--ember); }
+  .ct__langs { margin-top: 0; font-size: var(--t-sm); color: var(--ink-soft); }
+  .ct__line { margin: 0.75rem 0 1.25rem; max-width: 34ch; }
+  @media (max-width: 860px) {
+    .ct__grid { grid-template-columns: 1fr 1fr; }
+    .ct:last-child { display: none; }
+  }
+  @media (max-width: 560px) {
+    .ct__grid { grid-template-columns: 1fr; gap: 3rem; }
+    .ct:last-child { display: block; }
+  }
+
+  /* ---------- Results teaser ---------- */
+  .rt {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(2rem, 5vw, 5rem);
+  }
+  .rt__head .lede { margin: 1rem 0 1rem; }
+  .rt__list { margin: 0; padding: 0; list-style: none; }
+  .rt__list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 0.25rem 2rem;
+    padding-block: 1.35rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .rt__list li:first-child { padding-top: 0.25rem; }
+  .rt__client {
+    grid-row: span 2;
+    font-family: var(--font-display);
+    font-weight: 850;
+    font-size: var(--t-xl);
+    line-height: 1;
+  }
+  .rt__industry { font-weight: 600; }
+  .rt__what { color: var(--ink-soft); }
+  @media (max-width: 860px) {
+    .rt { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .rt__list li { grid-template-columns: 1fr; }
+    .rt__client { grid-row: auto; margin-bottom: 0.4rem; }
+  }
+
+  /* ---------- Closing ---------- */
+  .closing { padding-top: 0; }
+  .closing__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: center;
+  }
+  .closing__grid :global(.closing__photo) { aspect-ratio: 5 / 4; object-fit: cover; }
+  .closing__copy h2 { font-size: var(--t-3xl); max-width: 11ch; }
+  .closing__copy .lede { margin: 1.25rem 0 2rem; }
+  @media (max-width: 860px) {
+    .closing__grid { grid-template-columns: 1fr; }
+  }
+</style>

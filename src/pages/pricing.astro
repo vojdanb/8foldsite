@@ -1,0 +1,452 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { PLANS, INCLUDED, ROI, PRICE_PER_CALLER, DIALS_PER_DAY, DIALING_DAYS, DIALS_PER_CALLER } from '../data/pricing';
+import { calcRoi } from '../lib/roi';
+import { url, fmtUSD, fmtNum } from '../lib/url';
+
+const d = ROI.defaults;
+const r0 = calcRoi(d);
+const one = (n: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(n);
+const pct = (n: number) => `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(n * 100)}%`;
+const perDial = PRICE_PER_CALLER / DIALS_PER_CALLER;
+// Funnel bar widths on a log scale so the small stages stay visible.
+const w = (v: number, top: number) => `${Math.max(8, Math.round(100 * (Math.log10(Math.max(v, 1)) / Math.log10(top))))}%`;
+
+const config = {
+  dialsPerMeeting: ROI.dialsPerMeeting,
+  noShowRate: ROI.noShowRate,
+  pricePerCaller: PRICE_PER_CALLER,
+  dialsPerCaller: DIALS_PER_CALLER,
+};
+---
+<Base
+  title="Pricing"
+  path="pricing/"
+  description={`$${fmtNum(PRICE_PER_CALLER)} a month per caller for ${fmtNum(DIALS_PER_CALLER)} dials. Compare 1, 2 or 3 callers and estimate your return with the calculator.`}
+>
+  <section class="wrap page-intro">
+    <h1>Pricing per caller</h1>
+    <p class="lede">
+      One caller makes {DIALS_PER_DAY} dials a day across about {DIALING_DAYS} days: {fmtNum(DIALS_PER_CALLER)} dials a month for {fmtUSD(PRICE_PER_CALLER)}. Add callers to cover more of your market.
+    </p>
+  </section>
+
+  <section class="wrap plans" aria-labelledby="plans-title">
+    <h2 id="plans-title" class="visually-hidden">Compare plans</h2>
+    <div class="plans__grid">
+      <div class="table-wrap">
+        <table class="cmp">
+          <caption class="visually-hidden">Plans by number of callers, with dials and monthly price</caption>
+          <thead>
+            <tr>
+              <td></td>
+              {PLANS.map((p) => (
+                <th scope="col">
+                  <span class="cmp__n num">{p.callers}</span>
+                  <span class="cmp__unit">{p.callers === 1 ? 'caller' : 'callers'}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Dials a day</th>
+              {PLANS.map((p) => <td class="num">{fmtNum(p.callers * DIALS_PER_DAY)}</td>)}
+            </tr>
+            <tr>
+              <th scope="row">Dials a month</th>
+              {PLANS.map((p) => <td class="num">{fmtNum(p.dials)}</td>)}
+            </tr>
+            <tr class="cmp__price">
+              <th scope="row">Price a month</th>
+              {PLANS.map((p) => <td class="num">{fmtUSD(p.price)}</td>)}
+            </tr>
+            <tr>
+              <th scope="row">Price per dial</th>
+              {PLANS.map(() => <td class="num">${perDial.toFixed(2)}</td>)}
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td></td>
+              {PLANS.map((p) => (
+                <td>
+                  <a class="btn btn--sm btn--quiet cmp__go" href={url(`book/?callers=${p.callers}`)}>
+                    Book<span class="visually-hidden"> a call about {p.callers} {p.callers === 1 ? 'caller' : 'callers'}</span>
+                  </a>
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="incl">
+        <h2 class="incl__title">Included with every caller</h2>
+        <ul>
+          {INCLUDED.map((i) => (
+            <li>
+              <Icon name="check" size={20} class="incl__icon" />
+              <span><b>{i.title}.</b> {i.body}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band section roi-sec" id="roi" aria-labelledby="roi-title">
+    <div class="wrap">
+      <div class="roi-head">
+        <h2 id="roi-title">Estimate your return</h2>
+        <p class="lede">Put in your close rate and average contract value. The calculator uses our planning numbers for everything else.</p>
+      </div>
+
+      <form class="roi" data-roi data-config={JSON.stringify(config)} onsubmit="return false">
+        <div class="roi__inputs">
+          <fieldset class="field">
+            <legend class="field__label">Dials per month</legend>
+            <div class="seg">
+              {PLANS.map((p) => (
+                <label class="seg__opt">
+                  <input type="radio" name="callers" value={p.callers} checked={p.callers === d.callers} />
+                  <span class="seg__box">
+                    <b class="num">{fmtNum(p.dials)}</b>
+                    <span>{p.callers} {p.callers === 1 ? 'caller' : 'callers'}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label class="field__label" for="close-num">Your close rate</label>
+            <p class="field__help" id="close-help">Share of held meetings that become customers.</p>
+            <div class="slider-row">
+              <input id="close-range" type="range" min="1" max="80" step="1" value={d.closeRate} aria-label="Close rate slider" aria-describedby="close-help" />
+              <span class="affix">
+                <input id="close-num" name="closeRate" type="number" inputmode="decimal" min="1" max="100" step="1" value={d.closeRate} aria-describedby="close-help" />
+                <span class="affix__s" aria-hidden="true">%</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="acv">Average contract value (ACV)</label>
+            <p class="field__help" id="acv-help">First-year value of a new customer, in US dollars.</p>
+            <span class="affix affix--wide">
+              <span class="affix__p" aria-hidden="true">$</span>
+              <input id="acv" name="acv" type="number" inputmode="numeric" min="0" step="1000" value={d.acv} aria-describedby="acv-help" />
+            </span>
+            <p class="field__err" id="acv-err" hidden>Enter a contract value of $1 or more.</p>
+          </div>
+
+          <div class="assume">
+            <p class="assume__h">Planning numbers we use</p>
+            <ul>
+              <li>1 meeting booked for every {ROI.dialsPerMeeting} dials</li>
+              <li>{Math.round(ROI.noShowRate * 100)}% of booked meetings don’t show</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="roi__out" aria-labelledby="out-title">
+          <p class="out__label" id="out-title">Estimated return on your monthly spend</p>
+          <output class="out__big num" for="close-num acv" aria-live="polite" data-out="roi">{pct(r0.roi)}</output>
+          <p class="out__line">
+            <span class="num" data-out="revenue">{fmtUSD(r0.revenue)}</span> in new contract value from
+            <span class="num" data-out="cost">{fmtUSD(r0.cost)}</span> a month.
+          </p>
+
+          <ol class="funnel" aria-label="Monthly funnel">
+            <li style={`--w:100%`} data-bar="dials"><span class="funnel__k">Dials</span><b class="num" data-out="dials">{fmtNum(r0.dials)}</b></li>
+            <li style={`--w:${w(r0.booked, r0.dials)}`} data-bar="booked"><span class="funnel__k">Meetings booked</span><b class="num" data-out="booked">{one(r0.booked)}</b></li>
+            <li style={`--w:${w(r0.held, r0.dials)}`} data-bar="held"><span class="funnel__k">Meetings held</span><b class="num" data-out="held">{one(r0.held)}</b></li>
+            <li style={`--w:${w(r0.deals, r0.dials)}`} data-bar="deals"><span class="funnel__k">New customers</span><b class="num" data-out="deals">{one(r0.deals)}</b></li>
+          </ol>
+
+          <dl class="out__facts">
+            <div><dt>Cost per held meeting</dt><dd class="num" data-out="cph">{fmtUSD(r0.costPerHeld)}</dd></div>
+            <div><dt>New contract value</dt><dd class="num" data-out="revenue2">{fmtUSD(r0.revenue)}</dd></div>
+          </dl>
+          <p class="out__note">This is an estimate, not a guarantee. Your numbers depend on your market and your list.</p>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="wrap price-cta" aria-labelledby="pcta">
+    <h2 id="pcta">Talk it through with us</h2>
+    <p class="lede">We will look at your market and tell you how many callers make sense, including when the answer is one.</p>
+    <a class="btn" href={url('book/')}>Book a call</a>
+  </section>
+</Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-roi]');
+  if (form) {
+    const cfg = JSON.parse(form.dataset.config!);
+    const range = form.querySelector<HTMLInputElement>('#close-range')!;
+    const num = form.querySelector<HTMLInputElement>('#close-num')!;
+    const acv = form.querySelector<HTMLInputElement>('#acv')!;
+    const acvErr = form.querySelector<HTMLElement>('#acv-err')!;
+    const out = (k: string) => form.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
+    const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+    const n0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+    const n1 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+    const width = (v: number, top: number) => `${Math.max(8, Math.round(100 * (Math.log10(Math.max(v, 1)) / Math.log10(top))))}%`;
+    let liveTimer = 0;
+
+    const render = () => {
+      const callers = Number(form.querySelector<HTMLInputElement>('input[name="callers"]:checked')?.value || 1);
+      const close = Math.min(100, Math.max(0, Number(num.value) || 0));
+      const acvVal = Math.max(0, Number(acv.value) || 0);
+      const bad = !(Number(acv.value) > 0);
+      acvErr.hidden = !bad;
+      acv.setAttribute('aria-invalid', String(bad));
+      if (bad) acv.setAttribute('aria-describedby', 'acv-help acv-err'); else acv.setAttribute('aria-describedby', 'acv-help');
+
+      const dials = callers * cfg.dialsPerCaller;
+      const booked = dials / cfg.dialsPerMeeting;
+      const held = booked * (1 - cfg.noShowRate);
+      const deals = held * (close / 100);
+      const revenue = deals * acvVal;
+      const cost = callers * cfg.pricePerCaller;
+      const roi = (revenue - cost) / cost;
+
+      // Announce the main figure only after typing pauses.
+      const big = out('roi');
+      big.setAttribute('aria-live', 'off');
+      big.textContent = `${n0.format(roi * 100)}%`;
+      clearTimeout(liveTimer);
+      liveTimer = window.setTimeout(() => { big.setAttribute('aria-live', 'polite'); big.textContent = big.textContent; }, 600);
+
+      out('revenue').textContent = usd.format(revenue);
+      out('revenue2').textContent = usd.format(revenue);
+      out('cost').textContent = usd.format(cost);
+      out('dials').textContent = n0.format(dials);
+      out('booked').textContent = n1.format(booked);
+      out('held').textContent = n1.format(held);
+      out('deals').textContent = n1.format(deals);
+      out('cph').textContent = usd.format(held ? cost / held : 0);
+      const bars: Record<string, number> = { booked, held, deals };
+      Object.entries(bars).forEach(([k, v]) =>
+        form.querySelector<HTMLElement>(`[data-bar="${k}"]`)!.style.setProperty('--w', width(v, dials))
+      );
+      form.classList.toggle('is-negative', roi < 0);
+    };
+
+    range.addEventListener('input', () => { num.value = range.value; render(); });
+    num.addEventListener('input', () => {
+      const v = Number(num.value);
+      if (v >= 1) range.value = String(Math.min(80, v));
+      render();
+    });
+    num.addEventListener('blur', () => { if (!(Number(num.value) >= 1)) { num.value = '1'; range.value = '1'; render(); } });
+    acv.addEventListener('input', render);
+    form.querySelectorAll('input[name="callers"]').forEach((r) => r.addEventListener('change', render));
+    render();
+  }
+</script>
+
+<style>
+  /* ---------- Plans ---------- */
+  .plans { padding-bottom: var(--section); }
+  .plans__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: start;
+  }
+  .table-wrap { overflow-x: auto; }
+  .cmp { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .cmp th, .cmp td { padding: 1rem 0.75rem; text-align: right; }
+  .cmp th:first-child, .cmp td:first-child { padding-left: 0; text-align: left; }
+  .cmp tbody tr { border-top: 1px solid var(--line-strong); }
+  .cmp tbody th { font-weight: 500; color: var(--ink-soft); }
+  .cmp thead th { vertical-align: bottom; padding-bottom: 1.25rem; }
+  .cmp__n {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(3.5rem, 2rem + 4vw, 5.5rem);
+    line-height: 0.85;
+  }
+  .cmp__unit { font-weight: 600; font-size: var(--t-sm); }
+  .cmp__price td { font-family: var(--font-display); font-weight: 850; font-size: var(--t-xl); line-height: 1; }
+  .cmp__price th { color: var(--ink) !important; font-weight: 600 !important; }
+  .cmp tfoot td { padding-top: 1.25rem; border-top: 1px solid var(--line-strong); }
+  .cmp__go { min-width: 5.5rem; }
+
+  .incl { padding: clamp(1.5rem, 3vw, 2.25rem); border-radius: var(--r-lg); background: var(--paper-2); }
+  .incl__title { font-size: var(--t-xl); margin-bottom: 1.25rem; }
+  .incl ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.9rem; }
+  .incl li { display: grid; grid-template-columns: 1.5rem 1fr; gap: 0.6rem; align-items: start; }
+  .incl li :global(.incl__icon) { color: var(--ember); margin-top: 0.15rem; }
+  .incl b { font-weight: 600; }
+  .incl span { color: var(--ink-soft); }
+  .incl b { color: var(--ink); }
+
+  @media (max-width: 900px) { .plans__grid { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) {
+    .cmp th, .cmp td { padding: 0.85rem 0.4rem; font-size: var(--t-sm); }
+    .cmp__price td { font-size: var(--t-md); }
+    .cmp__go { min-width: 0; padding-inline: 0.8rem; }
+  }
+
+  /* ---------- ROI calculator (app UI: 15px base, tight, quiet borders) ---------- */
+  .roi-head { margin-bottom: clamp(2rem, 4vw, 3rem); }
+  .roi-head .lede { margin-top: 1rem; max-width: 44ch; }
+  .roi {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    border-radius: var(--r-lg);
+    background: var(--white);
+    box-shadow: 0 1px 2px rgba(60, 30, 10, 0.06), 0 30px 60px -36px rgba(60, 30, 10, 0.35);
+    overflow: hidden;
+    font-size: var(--t-sm);
+  }
+  .roi__inputs { padding: clamp(1.25rem, 3vw, 2.25rem); display: grid; gap: 1.75rem; align-content: start; border-right: 1px solid var(--line); }
+  .field { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .field__label { display: block; padding: 0; font-weight: 600; font-size: var(--t-base); margin-bottom: 0.2rem; }
+  .field__help { color: var(--ink-soft); margin-bottom: 0.6rem; }
+  .field__err { margin-top: 0.4rem; color: #a3300a; font-weight: 500; }
+
+  .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.6rem; }
+  .seg__opt { position: relative; cursor: pointer; }
+  .seg__opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .seg__box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-height: 56px;
+    padding: 0.6rem 0.75rem;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    transition: box-shadow 150ms var(--ease), background-color 150ms var(--ease);
+  }
+  .seg__box b { font-size: var(--t-base); font-weight: 600; }
+  .seg__box span { color: var(--ink-soft); font-size: var(--t-xs); }
+  .seg__opt:hover .seg__box { background: var(--paper-2); }
+  .seg__opt input:checked + .seg__box { box-shadow: inset 0 0 0 2px var(--ember); background: #fff8f4; }
+  .seg__opt input:focus-visible + .seg__box { outline: 3px solid var(--ember); outline-offset: 2px; }
+
+  .slider-row { display: flex; align-items: center; gap: 1rem; }
+  input[type='range'] {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+    background: transparent;
+    accent-color: var(--ember);
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input[type='range']::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--ink-ghost); }
+  input[type='range']::-moz-range-track { height: 6px; border-radius: 3px; background: var(--ink-ghost); }
+  input[type='range']::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--ember); }
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px; height: 24px; margin-top: -9px;
+    border-radius: 50%; background: var(--white); border: 2px solid var(--ember);
+    box-shadow: 0 2px 6px rgba(60, 30, 10, 0.2);
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 20px; height: 20px; border-radius: 50%; background: var(--white); border: 2px solid var(--ember);
+  }
+
+  .affix {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 0.85rem;
+    border-radius: 12px;
+    background: #f6f3ee;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .affix:focus-within { box-shadow: inset 0 0 0 2px var(--ember); }
+  .affix input {
+    width: 3.4rem;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    font-size: var(--t-base);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    -moz-appearance: textfield;
+  }
+  .affix input:focus-visible { outline: none; }
+  .affix--wide { width: 100%; max-width: 16rem; }
+  .affix--wide input { width: 100%; text-align: left; }
+  .affix__s, .affix__p { color: var(--ink-soft); font-weight: 600; }
+  .affix__s { margin-left: 0.15rem; }
+  .affix__p { margin-right: 0.3rem; }
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[aria-invalid='true'] { color: #a3300a; }
+
+  .assume { padding-top: 1.25rem; border-top: 1px dashed var(--line-strong); color: var(--ink-soft); }
+  .assume__h { font-weight: 600; color: var(--ink); margin-bottom: 0.35rem; }
+  .assume ul { margin: 0; padding-left: 1.1rem; }
+
+  .roi__out { padding: clamp(1.25rem, 3vw, 2.25rem); background: #fffdf8; display: flex; flex-direction: column; }
+  .out__label { font-weight: 600; color: var(--ink-soft); }
+  .out__big {
+    display: block;
+    margin-top: 0.35rem;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(4.5rem, 3rem + 5vw, 8rem);
+    line-height: 0.85;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .is-negative .out__big { color: #a3300a; }
+  .out__line { margin-top: 0.85rem; font-size: var(--t-base); max-width: 40ch; }
+  .out__line span { font-weight: 600; }
+
+  .funnel { list-style: none; margin: 1.75rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+  .funnel li {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.35rem 0 0.9rem;
+  }
+  .funnel li::before,
+  .funnel li::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 6px;
+    border-radius: 3px;
+  }
+  .funnel li::before { right: 0; background: #f1ece6; }
+  .funnel li::after { width: var(--w); background: #f7b394; transition: width 300ms var(--ease); }
+  .funnel li:first-child::after { background: #d9cfc4; }
+  .funnel li:last-child::after { background: var(--ember); }
+  .funnel__k { color: var(--ink-soft); }
+  .funnel b { font-weight: 600; }
+
+  .out__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0 0; }
+  .out__facts div { padding-top: 0.7rem; border-top: 1px solid var(--line); }
+  .out__facts dt { color: var(--ink-soft); }
+  .out__facts dd { margin: 0.1rem 0 0; font-weight: 600; font-size: var(--t-md); }
+  .out__note { margin-top: auto; padding-top: 1.5rem; color: var(--ink-soft); }
+
+  @media (max-width: 900px) {
+    .roi { grid-template-columns: 1fr; }
+    .roi__inputs { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+  @media (max-width: 420px) {
+    .seg__box { padding: 0.5rem; }
+    .seg__box b { font-size: var(--t-sm); }
+  }
+
+  .price-cta { padding-block: var(--section); }
+  .price-cta .lede { margin: 1rem 0 2rem; }
+</style>

@@ -1,0 +1,232 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { CAL_LINK } from '../data/site';
+import { FAQ } from '../data/faq';
+import { CALLERS } from '../data/callers';
+import { url } from '../lib/url';
+import deskCall from '../assets/photos/1520333789090-1afc82db536a.jpg';
+
+const STEPS_ON_CALL = [
+  'You tell us who you sell to, where, and what a good customer looks like.',
+  'We play you calls from similar campaigns and suggest the right caller for your buyers.',
+  'You leave with a plan: the list, the script, how many callers, and a start date.',
+];
+const callerNames = Object.fromEntries(CALLERS.map((c) => [c.id, c.name]));
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+---
+<Base
+  title="Book a call"
+  path="book/"
+  description="Book a 20-minute intro call with Eightfold Systems. Tell us who you want to reach and we will tell you plainly whether cold calling will work for you."
+  jsonLd={faqLd}
+>
+  <link slot="head" rel="preconnect" href="https://app.cal.com" crossorigin />
+
+  <section class="wrap page-intro">
+    <h1>Book a call</h1>
+    <p class="lede">Twenty minutes with the people who will run your calling. Pick a time that suits you.</p>
+  </section>
+
+  <section class="wrap booking" aria-label="Booking">
+    <div class="booking__side">
+      <h2 class="booking__h">What happens on the call</h2>
+      <ol class="oncall">
+        {STEPS_ON_CALL.map((s) => <li>{s}</li>)}
+      </ol>
+      <p class="request" data-request hidden>
+        <Icon name="person" size={18} />
+        <span data-request-text></span>
+      </p>
+      <Picture
+        src={deskCall}
+        alt="A woman in glasses on her phone at a desk beside her laptop"
+        formats={['avif', 'webp']}
+        widths={[400, 640, 900]}
+        sizes="(min-width: 960px) 420px, 100vw"
+        class="booking__photo"
+      />
+    </div>
+
+    <div class="cal">
+      <div id="cal-inline" class="cal__frame" data-cal-link={CAL_LINK} data-callers={JSON.stringify(callerNames)}>
+        <div class="cal__fallback" data-cal-fallback>
+          <p>Loading the calendar…</p>
+          <p>
+            If it does not appear, <a href={`https://cal.com/${CAL_LINK}`} rel="noopener">open the booking page on Cal.com</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Questions</h2>
+    <div class="faq__list">
+      {FAQ.map((f) => (
+        <details>
+          <summary>
+            <span>{f.q}</span>
+            <Icon name="plus" size={22} class="faq__icon" />
+          </summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+    <p class="faq__more">
+      Want the numbers first? <a class="link" href={url('pricing/#roi')}>Use the calculator</a>
+    </p>
+  </section>
+</Base>
+
+<script>
+  const el = document.getElementById('cal-inline')!;
+  const calLink = el.dataset.calLink!;
+  const names: Record<string, string> = JSON.parse(el.dataset.callers || '{}');
+  const params = new URLSearchParams(location.search);
+  const rep = (params.get('rep') || '').toLowerCase();
+  const callers = Number(params.get('callers')) || 0;
+  const brief = (params.get('brief') || '').slice(0, 300).trim();
+
+  // Show and pass on what the visitor chose before they got here.
+  const notes: string[] = [];
+  const said: string[] = [];
+  if (names[rep]) { notes.push(`Requested caller: ${names[rep]}`); said.push(`You asked for ${names[rep]} to call for you.`); }
+  if (callers >= 1 && callers <= 3) { notes.push(`Interested in ${callers} caller${callers > 1 ? 's' : ''}`); said.push(`You are looking at ${callers} caller${callers > 1 ? 's' : ''}.`); }
+  if (brief) { notes.push(`Brief: ${brief}`); said.push(`Your brief: “${brief}”.`); }
+  if (said.length) {
+    const box = document.querySelector<HTMLElement>('[data-request]')!;
+    box.querySelector<HTMLElement>('[data-request-text]')!.textContent = `${said.join(' ')} We have added this to your booking notes.`;
+    box.hidden = false;
+  }
+
+  // Cal.com official inline embed snippet, loaded once the booking area is near the screen.
+  const load = () => {
+    (function (C: any, A: string, L: string) {
+      const p = function (a: any, ar: any) { a.q.push(ar); };
+      const d = C.document;
+      C.Cal = C.Cal || function () {
+        const cal = C.Cal; const ar = arguments;
+        if (!cal.loaded) { cal.ns = {}; cal.q = cal.q || []; d.head.appendChild(d.createElement('script')).src = A; cal.loaded = true; }
+        if (ar[0] === L) {
+          const api: any = function () { p(api, arguments); };
+          const namespace = ar[1]; api.q = api.q || [];
+          if (typeof namespace === 'string') { cal.ns[namespace] = cal.ns[namespace] || api; p(cal.ns[namespace], ar); p(cal, ['initNamespace', namespace]); }
+          else p(cal, ar);
+          return;
+        }
+        p(cal, ar);
+      };
+    })(window, 'https://app.cal.com/embed/embed.js', 'init');
+    const Cal = (window as any).Cal;
+    Cal('init', 'intro', { origin: 'https://cal.com' });
+    Cal.ns.intro('inline', {
+      elementOrSelector: '#cal-inline',
+      calLink,
+      config: { layout: 'month_view', theme: 'light', ...(notes.length ? { notes: notes.join('\n') } : {}) },
+    });
+    Cal.ns.intro('ui', {
+      theme: 'light',
+      hideEventTypeDetails: false,
+      layout: 'month_view',
+      cssVarsPerTheme: { light: { 'cal-brand': '#D03D0A' } },
+    });
+    Cal.ns.intro('on', { action: 'linkReady', callback: () => document.querySelector('[data-cal-fallback]')?.remove() });
+  };
+  const io = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) {
+      io.disconnect();
+      ('requestIdleCallback' in window ? (window as any).requestIdleCallback : setTimeout)(load, { timeout: 1500 });
+    }
+  }, { rootMargin: '300px' });
+  io.observe(el);
+</script>
+
+<style>
+  .booking {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+    padding-bottom: var(--section);
+  }
+  .booking__h { font-size: var(--t-xl); }
+  .oncall { margin: 1.25rem 0 0; padding: 0; list-style: none; counter-reset: s; }
+  .oncall li {
+    counter-increment: s;
+    display: grid;
+    grid-template-columns: 2.25rem 1fr;
+    gap: 0.5rem;
+    padding-block: 0.9rem;
+    border-top: 1px solid var(--line);
+  }
+  .oncall li::before {
+    content: counter(s);
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: var(--t-lg);
+    line-height: 1;
+    color: var(--ember);
+  }
+  .request {
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+    padding: 1rem 1.1rem;
+    border-radius: var(--r-md);
+    background: var(--ember-wash);
+    color: var(--ink);
+  }
+  .request :global(svg) { flex: none; margin-top: 0.2rem; color: var(--ember-deep); }
+  .booking__side :global(.booking__photo) {
+    width: 100%;
+    margin-top: 2rem;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--r-lg);
+  }
+  .cal__frame {
+    min-height: 680px;
+    border-radius: var(--r-lg);
+    background: var(--white);
+    box-shadow: inset 0 0 0 1px var(--line);
+    overflow: hidden;
+  }
+  .cal__fallback { display: grid; place-content: center; gap: 0.5rem; min-height: 680px; padding: 2rem; text-align: center; color: var(--ink-soft); }
+  .cal__fallback a { color: var(--ink); font-weight: 600; }
+
+  .faq { padding-bottom: var(--section); }
+  .faq h2 { margin-bottom: clamp(1.5rem, 3vw, 2.5rem); }
+  .faq__list { border-top: 1px solid var(--line-strong); max-width: 900px; }
+  details { border-bottom: 1px solid var(--line-strong); }
+  summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    min-height: 64px;
+    padding-block: 1rem;
+    cursor: pointer;
+    list-style: none;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--t-lg);
+    line-height: 1.1;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { color: var(--ember-deep); }
+  summary :global(.faq__icon) { flex: none; transition: transform 220ms var(--ease); }
+  details[open] summary :global(.faq__icon) { transform: rotate(45deg); }
+  details p { padding: 0 0 1.5rem; max-width: 62ch; color: var(--ink-soft); font-size: var(--t-md); line-height: 1.5; }
+  .faq__more { margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; color: var(--ink-soft); }
+
+  @media (max-width: 960px) {
+    .booking { grid-template-columns: 1fr; }
+    .booking__side :global(.booking__photo) { display: none; }
+  }
+</style>

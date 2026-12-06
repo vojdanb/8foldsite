@@ -1,0 +1,241 @@
+---
+import Base from '../layouts/Base.astro';
+import AudioPlayer from '../components/AudioPlayer.astro';
+import CallerPortrait from '../components/CallerPortrait.astro';
+import Icon from '../components/Icon.astro';
+import { CALLERS } from '../data/callers';
+import { url } from '../lib/url';
+---
+<Base
+  title="Our callers"
+  path="callers/"
+  description="Pick who calls for you. Hear each Eightfold caller's voice intro and a real call where they booked a meeting, then request them by name."
+>
+  <section class="wrap page-intro">
+    <h1>Pick who calls for you</h1>
+    <p class="lede">Every caller works for one client at a time. Hear their voice intro and a real call where they booked a meeting, then request the one who fits your buyers.</p>
+  </section>
+
+  <section class="wrap roster" aria-label="Callers">
+    <ul class="grid">
+      {CALLERS.map((c) => (
+        <li class="card" id={c.id}>
+          <a class="card__link" href={`#${c.id}`} data-open={c.id} aria-haspopup="dialog">
+            <CallerPortrait caller={c} />
+            <span class="card__name">{c.name}</span>
+            <span class="card__langs">{c.languages.join(', ')}</span>
+            <span class="card__line">{c.line}</span>
+            <span class="card__more">See {c.name}’s profile<Icon name="arrow" size={16} /></span>
+          </a>
+        </li>
+      ))}
+      <li class="card card--cta">
+        <h2>Not sure who fits?</h2>
+        <p>Tell us your market on a short call. We will suggest a caller, then you listen and decide.</p>
+        <a class="btn" href={url('book/')}>Book a call</a>
+      </li>
+    </ul>
+  </section>
+
+  {CALLERS.map((c) => (
+    <dialog class="profile" data-profile={c.id} aria-labelledby={`p-${c.id}-name`}>
+      <div class="profile__in">
+        <button class="profile__close" type="button" data-close aria-label="Close profile">
+          <Icon name="close" size={22} />
+        </button>
+        <CallerPortrait caller={c} class="profile__photo" />
+        <div class="profile__body">
+          <h2 id={`p-${c.id}-name`}>{c.name}</h2>
+          <dl class="facts">
+            <div><dt>Languages</dt><dd>{c.languages.join(', ')}</dd></div>
+            <div><dt>Calls into</dt><dd>{c.markets.join(', ')}</dd></div>
+          </dl>
+          <p class="profile__rundown">{c.rundown}</p>
+          <div class="profile__audio">
+            <AudioPlayer src={`audio/${c.id}-intro.mp3`} title="Voice intro" owner={c.name} />
+            <AudioPlayer src={`audio/${c.id}-booked.mp3`} title="A call where they booked a meeting" owner={c.name} />
+          </div>
+          <div class="profile__actions">
+            <a class="btn" href={url(`book/?rep=${c.id}`)}>Request {c.name}</a>
+            <button class="btn btn--quiet" type="button" data-copy={c.id}>
+              <span data-copy-label>Copy link to {c.name}</span>
+            </button>
+          </div>
+          <p class="visually-hidden" aria-live="polite" data-copy-status></p>
+        </div>
+      </div>
+    </dialog>
+  ))}
+</Base>
+
+<script>
+  const dialogs = new Map(
+    [...document.querySelectorAll<HTMLDialogElement>('[data-profile]')].map((d) => [d.dataset.profile!, d])
+  );
+  let opener: HTMLElement | null = null;
+
+  const closeAll = () => dialogs.forEach((d) => d.open && d.close());
+
+  const openFromHash = () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const d = dialogs.get(id);
+    if (!d) { closeAll(); return; }
+    if (d.open) return;
+    closeAll();
+    d.showModal();
+    d.querySelector<HTMLElement>('[data-close]')?.focus();
+  };
+
+  dialogs.forEach((d, id) => {
+    d.addEventListener('close', () => {
+      d.querySelectorAll('audio').forEach((a) => a.pause());
+      if (location.hash.slice(1) === id) history.replaceState(null, '', location.pathname + location.search);
+      document.documentElement.classList.remove('dlg-open');
+      (opener ?? document.querySelector<HTMLElement>(`[data-open="${id}"]`))?.focus({ preventScroll: true });
+      opener = null;
+    });
+    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+    d.querySelector('[data-close]')!.addEventListener('click', () => d.close());
+    // The dialog shows the request button; copying the shareable link is a convenience.
+    const copy = d.querySelector<HTMLButtonElement>('[data-copy]')!;
+    const status = d.querySelector<HTMLElement>('[data-copy-status]')!;
+    const label = copy.querySelector<HTMLElement>('[data-copy-label]')!;
+    const original = label.textContent;
+    copy.addEventListener('click', async () => {
+      const link = `${location.origin}${location.pathname}#${id}`;
+      try { await navigator.clipboard.writeText(link); label.textContent = 'Link copied'; status.textContent = 'Link copied to clipboard'; }
+      catch { label.textContent = link; }
+      setTimeout(() => (label.textContent = original), 2400);
+    });
+    d.addEventListener('toggle', () => document.documentElement.classList.toggle('dlg-open', d.open));
+  });
+
+  document.querySelectorAll<HTMLAnchorElement>('[data-open]').forEach((a) =>
+    a.addEventListener('click', () => (opener = a))
+  );
+  addEventListener('hashchange', openFromHash);
+  openFromHash();
+</script>
+
+<style>
+  .roster { padding-bottom: var(--section); }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(2rem, 4vw, 3.5rem) clamp(1.25rem, 2.5vw, 2rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .card { scroll-margin-top: calc(var(--header-h) + 1rem); }
+  .card__link {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    border-radius: var(--r-md);
+  }
+  .card__link :global(.portrait) { transition: transform 300ms var(--ease); }
+  .card__link:hover :global(.portrait) { transform: translateY(-2px); }
+  @media (prefers-reduced-motion: reduce) { .card__link:hover :global(.portrait) { transform: none; } }
+  .card__name {
+    margin-top: 1.1rem;
+    font-family: var(--font-display);
+    font-weight: 850;
+    font-size: var(--t-2xl);
+    line-height: 1;
+  }
+  .card__langs { margin-top: 0.4rem; font-size: var(--t-sm); color: var(--ink-soft); }
+  .card__line { margin-top: 0.75rem; max-width: 34ch; }
+  .card__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    margin-top: 0.5rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.3em;
+  }
+  .card__link:hover .card__more { text-decoration-color: var(--ember); color: var(--ember-deep); }
+
+  .card--cta {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    border-radius: var(--r-md);
+    background: var(--band);
+    min-height: 22rem;
+  }
+  .card--cta h2 { font-size: var(--t-2xl); }
+  .card--cta p { max-width: 30ch; color: var(--ink-soft); }
+  @media (max-width: 960px) { .card--cta { grid-column: 1 / -1; min-height: 0; } }
+
+  @media (max-width: 960px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+
+  /* ---------- Profile dialog ---------- */
+  :global(html.dlg-open) { overflow: hidden; }
+  .profile {
+    width: min(1040px, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-lg);
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: var(--float);
+    overscroll-behavior: contain;
+  }
+  .profile::backdrop { background: rgba(34, 28, 23, 0.45); }
+  .profile[open] { animation: rise 260ms var(--ease); }
+  .profile[open]::backdrop { animation: fade 260ms var(--ease); }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes fade { from { opacity: 0; } }
+
+  .profile__in {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(1.5rem, 4vw, 3rem);
+    padding: clamp(1rem, 3vw, 1.75rem);
+  }
+  .profile__in :global(.profile__photo) { align-self: start; }
+  .profile__close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--paper-2);
+  }
+  .profile__close:hover { background: var(--ink-ghost); }
+  .profile__close:focus-visible { border-radius: 50%; }
+  .profile__body { padding: clamp(0.5rem, 2vw, 1.5rem) clamp(0rem, 2vw, 1rem) 1rem 0; }
+  .profile__body h2 { font-size: clamp(3rem, 2rem + 4vw, 5rem); padding-right: 3.5rem; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0; }
+  .facts div { padding-top: 0.75rem; border-top: 1px solid var(--line); }
+  .facts dt { font-size: var(--t-xs); color: var(--ink-soft); }
+  .facts dd { margin: 0.15rem 0 0; font-weight: 600; }
+  .profile__rundown { font-size: var(--t-md); line-height: 1.5; max-width: 52ch; }
+  .profile__audio { display: grid; gap: 1.25rem; margin: 2rem 0; padding: 1.25rem; border-radius: var(--r-md); background: var(--paper-2); }
+  .profile__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+  @media (max-width: 760px) {
+    .profile { width: 100%; max-width: 100%; max-height: 100dvh; height: 100dvh; margin: 0; border-radius: 0; }
+    .profile__in { grid-template-columns: 1fr; padding: 1rem; }
+    .profile__in :global(.profile__photo) { aspect-ratio: 4 / 3; }
+    .profile__body { padding: 0 0 2rem; }
+    .profile__body h2 { padding-right: 0; }
+    .profile__actions .btn { flex: 1 1 100%; }
+  }
+</style>
