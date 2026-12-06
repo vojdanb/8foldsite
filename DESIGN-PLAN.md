@@ -31,6 +31,8 @@ No purple-to-blue, no indigo. The lavender only exists inside the pastel band, a
 
 ### Type
 
+- **Home hero headline only:** Source Serif 4 (variable, opsz 60, weight 850, tracking -0.045em), on one row at every width. It is the closest free match to Unify's Feature Text Bold. "cold calling" stays in ink with Unify-style soft letters: a warm light blended over them so the edges glow orange inward, fine grain inside the letters, and a hotter light that drifts across (paused by the hero control and by reduced motion). The subhead sits under the photo.
+
 - **Display:** Sofia Sans Condensed (variable, self-hosted via Fontsource), weight 800 to 900, tracking -0.02em, line-height 0.9 to 1.0. Humanist condensed: heavy like Unify's headline but with softer, friendlier terminals, which suits "real people".
 - **Text:** Instrument Sans (variable, self-hosted), 400/500/600. Clean grotesk with a little warmth, tabular numerals for prices and the calculator.
 - Scale: 1.25 ratio from a 17px body: 13.6 · 17 · 21 · 26.5 · 33 · 41.5 · 52 · 65 · and a fluid hero up to 9rem (the condensed face lets it run large without overflowing).

@@ -1,5 +1,6 @@
 ---
 import { Picture } from 'astro:assets';
+import '@fontsource-variable/source-serif-4/opsz.css';
 import Base from '../layouts/Base.astro';
 import AudioPlayer from '../components/AudioPlayer.astro';
 import CallerPortrait from '../components/CallerPortrait.astro';
@@ -28,10 +29,14 @@ const jsonLd = {
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap hero__head">
       <h1 id="hero-title" class="hero__title">
-        <span class="hero__lead">{HERO.titleLead}</span>
-        <span class="glow" data-text={HERO.titleGlow}>{HERO.titleGlow}</span>
+        {HERO.titleLead}{' '}
+        <span class="glow">
+          <span class="glow__ink">{HERO.titleGlow}</span>
+          <span class="glow__grain" aria-hidden="true">{HERO.titleGlow}</span>
+          <span class="glow__light glow__light--wide" aria-hidden="true"></span>
+          <span class="glow__light glow__light--hot" aria-hidden="true"></span>
+        </span>
       </h1>
-      <p class="hero__sub">{HERO.sub}</p>
     </div>
 
     <div class="wrap">
@@ -68,6 +73,8 @@ const jsonLd = {
           <span data-motion-label>Pause animation</span>
         </button>
       </div>
+
+      <p class="hero__sub">{HERO.sub}</p>
 
       <div class="clients">
         <p class="clients__label">{CLIENT_STRIP.label}</p>
@@ -226,57 +233,96 @@ const jsonLd = {
 
 <style>
   /* ---------- Hero ---------- */
-  .hero { padding-top: clamp(2.5rem, 1rem + 5vw, 5.5rem); }
+  .hero { padding-top: clamp(1.75rem, 0.5rem + 3.5vw, 3.5rem); }
   .hero__head { text-align: center; }
+
+  /* Hero headline: Source Serif 4 at display size, heavy and tight, one row at every width
+     (free stand-in for Unify's Feature Text Bold). */
   .hero__title {
-    font-size: var(--t-hero);
-    font-weight: 900;
-    line-height: 0.86;
-    letter-spacing: -0.025em;
+    font-family: 'Source Serif 4 Variable', Georgia, serif;
+    font-variation-settings: 'opsz' 60;
+    font-weight: 850;
+    font-size: clamp(1.75rem, 0.6rem + 5.8vw, 6rem);
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+    text-wrap: nowrap;
   }
-  .hero__lead, .glow { display: block; }
+
+  /* "cold calling": same ink as the rest of the line. Soft, slightly blurred letters with a warm
+     light blended over them, so the edges glow orange inward and the centres stay dark; fine grain
+     inside the letters; a hotter light drifts slowly across. */
   .glow {
+    --glow-light: #fe4a0c;
     position: relative;
-    isolation: isolate;
-    padding-bottom: 0.06em;
-    background: var(--shimmer);
-    background-size: 220% 100%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: shimmer 11s linear infinite;
+    display: inline-block;
+    color: var(--ink);
   }
-  .glow::after {
-    content: attr(data-text);
+  .glow__ink {
+    display: inline-block;
+    filter: blur(0.016em) contrast(1.15) saturate(1.1);
+    text-shadow: 0.012em 0 0.025em rgba(254, 74, 12, 0.55);
+  }
+  .glow__grain {
     position: absolute;
     inset: 0;
-    z-index: -1;
-    background: inherit;
-    background-size: inherit;
+    color: transparent;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 140px 140px;
     -webkit-background-clip: text;
     background-clip: text;
-    color: transparent;
-    filter: blur(26px);
-    opacity: 0.5;
-    animation: shimmer 11s linear infinite, breathe 5.5s ease-in-out infinite alternate;
+    filter: blur(0.016em);
+    mix-blend-mode: overlay;
+    opacity: 0.55;
     pointer-events: none;
   }
-  @keyframes shimmer { to { background-position: -220% 0; } }
-  @keyframes breathe { from { opacity: 0.28; } to { opacity: 0.6; } }
-  :global(.motion-paused) .glow,
-  :global(.motion-paused) .glow::after { animation-play-state: paused; }
+  .glow__light {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--glow-light);
+    pointer-events: none;
+  }
+  .glow__light--wide {
+    left: 2%;
+    width: 98%;
+    filter: blur(0.6em);
+    mix-blend-mode: overlay;
+    opacity: 0.8;
+  }
+  .glow__light--hot {
+    left: 4%;
+    width: 2.4em;
+    filter: blur(0.62em);
+    mix-blend-mode: plus-lighter;
+    opacity: 0.6;
+    animation: glow-drift 9s ease-in-out infinite alternate;
+  }
+  @supports not (mix-blend-mode: plus-lighter) {
+    .glow__light--hot { mix-blend-mode: screen; }
+  }
+  @keyframes glow-drift {
+    from { left: 4%; }
+    to { left: calc(100% - 1.6em); }
+  }
+  :global(.motion-paused) .glow__light--hot { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) {
+    .glow__light--hot { animation: none; left: 18%; }
+  }
 
   .hero__sub {
-    max-width: 46ch;
-    margin: 1.75rem auto 0;
+    max-width: 52ch;
+    margin: clamp(1.5rem, 3vw, 2.25rem) auto 0;
     font-size: var(--t-md);
     line-height: 1.45;
     color: var(--ink-soft);
+    text-align: center;
   }
 
   .hero__stage {
     position: relative;
-    margin-top: clamp(2.5rem, 5vw, 4rem);
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
     border-radius: var(--r-lg);
     overflow: hidden;
     background: #b69378;
@@ -351,7 +397,7 @@ const jsonLd = {
     align-items: baseline;
     justify-content: center;
     gap: 0.5rem 2.5rem;
-    padding-block: 2.25rem 0.5rem;
+    padding-block: 1.5rem 0.5rem;
   }
   .clients__label { font-size: var(--t-sm); color: var(--ink-soft); }
   .clients__list {
@@ -373,7 +419,7 @@ const jsonLd = {
 
   @media (max-width: 760px) {
     .hero__head { text-align: left; }
-    .hero__sub { margin-left: 0; }
+    .hero__sub { margin-left: 0; text-align: left; }
     .hero__stage :global(.hero__img) { aspect-ratio: 4 / 5; }
     .brief { top: auto; bottom: 4.5rem; transform: translateX(-50%); width: calc(100% - 2rem); padding: 1rem; }
     .brief__row { flex-direction: column; align-items: stretch; gap: 0.5rem; }
