@@ -51,7 +51,7 @@ Three orchestrated moments only: the headline shimmer and glow, the hero brief t
 
 ## 3. Logo
 
-A custom SVG "x8": a lowercase x drawn as two round-capped strokes at x-height, then an 8 drawn as two stroked loops (smaller top loop, wider bottom loop for optical balance), kerned tight so the x tucks under the 8's top bowl. Stroke weight chosen so it holds at 20px. Used next to "Eightfold Systems" in the nav and footer, alone as the favicon.
+The "x8" mark is drawn from Bodoni Moda Black Italic (SIL Open Font Licence) as SVG outlines, kerned slightly tighter than the font's default. It's a free stand-in for Bivkley Black Italic, whose download is licensed for personal use only. The mark sits next to "Eightfold Systems" in the nav and footer, and alone, in paper on an ink tile, as the favicon.
 
 ## 4. Layout per page
 
