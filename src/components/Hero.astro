@@ -1,0 +1,71 @@
+---
+import Logo from './Logo.astro';
+import { model, dialsPerCaller } from '../data/site';
+const lit = 217; // which of the 300 dials is the booked one
+const booked = dialsPerCaller / model.dialsPerMeeting;
+const held = booked * (1 - model.noShowRate);
+---
+<style>
+.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:24px;padding:12px max(5vw,16px);max-width:none}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 19px/1 Archivo,sans-serif;font-stretch:112%}
+.links{display:flex;gap:22px;margin-left:auto;font-weight:600;font-size:15px}
+.links a{text-decoration:none;color:var(--muted)}.links a:hover{color:var(--ink)}
+.nav .btn{min-height:42px;padding:0 18px;font-size:15px}
+@media(max-width:860px){.links{display:none}.nav .btn{margin-left:auto}}
+
+.hero{padding-top:clamp(40px,6vw,84px);padding-bottom:0}
+.hero h1{font-size:clamp(40px,6.4vw,84px);font-weight:800;font-stretch:118%;max-width:15ch;line-height:.98}
+.hero .lede{font-size:clamp(18px,1.6vw,21px);max-width:54ch;margin-top:22px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.board{margin-top:clamp(36px,5vw,60px);background:var(--pale);border-radius:28px 28px 0 0;padding:clamp(20px,3vw,40px);display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:clamp(20px,3vw,48px);align-items:center}
+.dots{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:clamp(3px,.6vw,8px)}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--line);animation:dial .25s ease-out both;animation-delay:calc(var(--i) * 6ms)}
+.dots i.on{background:var(--coral);box-shadow:0 0 0 4px color-mix(in srgb,var(--coral) 28%,transparent);animation:dial .25s ease-out both,ring 1.2s ease-out 2.2s 2;animation-delay:calc(var(--i) * 6ms),2.2s}
+@keyframes dial{from{background:var(--blue);transform:scale(.4)}to{transform:scale(1)}}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--coral) 60%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+.read h3{font-size:22px}
+.read p{color:var(--muted);margin-top:8px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.facts div{border-top:2px solid var(--ink);padding-top:8px}
+.facts b{display:block;font:700 clamp(22px,2.4vw,28px)/1.1 Archivo,sans-serif;font-stretch:112%}
+.facts span{font-size:13px;color:var(--muted);line-height:1.3;display:block;margin-top:4px}
+@media(max-width:860px){.board{grid-template-columns:1fr}}
+@media(max-width:520px){.dots{grid-template-columns:repeat(20,minmax(0,1fr))}}
+</style>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><Logo /> Eightfold Systems</a>
+    <nav class="links" aria-label="Main">
+      <a href="#method">Method</a><a href="#roi">ROI</a><a href="#pricing">Pricing</a><a href="#team">Callers</a><a href="#calls">Recordings</a><a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn" href="#book">Book a call</a>
+  </div>
+</header>
+
+<section class="band hero" id="top">
+  <div class="wrap">
+    <h1>Cold calling with the math out loud.</h1>
+    <p class="lede">We dial your market and put meetings on your calendar. It takes about 300 dials to book one, and roughly 3 in 10 booked meetings never show. We start from those numbers instead of hiding them.</p>
+    <div class="ctas">
+      <a class="btn" href="#roi">Run your numbers</a>
+      <a class="btn ghost" href="#team">Hear our callers</a>
+    </div>
+
+    <div class="board" aria-label="300 dials, one booked meeting">
+      <div class="dots">
+        {Array.from({ length: 300 }, (_, i) => <i class={i === lit ? 'on' : ''} style={`--i:${i}`}></i>)}
+      </div>
+      <div class="read">
+        <h3>Each dot is one dial.</h3>
+        <p>The orange one is the meeting. One caller works through this board about 17 times a month.</p>
+        <div class="facts">
+          <div><b>{dialsPerCaller.toLocaleString('en-US')}</b><span>dials a month per caller</span></div>
+          <div><b>≈{Math.round(booked)}</b><span>meetings booked</span></div>
+          <div><b>≈{Math.round(held)}</b><span>held after no-shows</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

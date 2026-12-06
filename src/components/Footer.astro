@@ -1,0 +1,39 @@
+---
+import Logo from './Logo.astro';
+---
+<style>
+footer{background:var(--ink);color:var(--bg);padding:48px max(5vw,16px) 96px}
+.f{display:flex;flex-wrap:wrap;gap:24px 48px;justify-content:space-between;align-items:flex-start}
+.brand{display:flex;align-items:center;gap:10px;font:700 19px Archivo,sans-serif;font-stretch:112%}
+nav{display:flex;flex-wrap:wrap;gap:12px 24px}
+nav a{text-decoration:none;opacity:.8}nav a:hover{opacity:1}
+small{display:block;margin-top:28px;opacity:.6;font-size:14px}
+.player{position:fixed;left:50%;bottom:16px;transform:translate(-50%,150%);z-index:30;width:min(560px,calc(100% - 24px));background:var(--ink);color:var(--bg);border-radius:18px;padding:12px 14px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:12px;align-items:center;box-shadow:0 12px 30px rgba(14,22,48,.3);transition:transform .25s ease,visibility .25s;visibility:hidden}
+.player.show{transform:translate(-50%,0);visibility:visible}
+.player button{width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;font-size:18px}
+#pToggle{background:var(--coral);color:#fff}
+#pClose{background:transparent;color:inherit;font-size:24px}
+.ptitle{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbar{height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin-top:6px}
+.pbar i{display:block;height:100%;width:0;background:var(--coral);border-radius:2px}
+.pmsg{font-size:13px;opacity:.75}
+</style>
+
+<footer>
+  <div class="wrap">
+    <div class="f">
+      <div class="brand"><Logo /> Eightfold Systems</div>
+      <nav aria-label="Footer">
+        <a href="#method">Method</a><a href="#roi">ROI calculator</a><a href="#pricing">Pricing</a><a href="#team">Callers</a><a href="#calls">Recordings</a><a href="#cases">Case studies</a><a href="#faq">FAQ</a><a href="#book">Book a call</a>
+      </nav>
+    </div>
+    <small>© {new Date().getFullYear()} Eightfold Systems</small>
+  </div>
+</footer>
+
+<div class="player" id="player" role="region" aria-label="Audio player">
+  <button id="pToggle" aria-label="Pause">❚❚</button>
+  <div><div class="ptitle" id="pTitle"></div><div class="pbar"><i id="pBar"></i></div><div class="pmsg" id="pMsg"></div></div>
+  <button id="pClose" aria-label="Close player">×</button>
+</div>
+<audio id="audio" preload="none"></audio>

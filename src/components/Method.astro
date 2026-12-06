@@ -1,0 +1,29 @@
+---
+import { stages } from '../data/site';
+---
+<style>
+.method{background:var(--pale);padding-top:clamp(40px,5vw,72px)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px;align-items:end}
+.head .lede{margin-top:0}
+.track{list-style:none;margin:48px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));counter-reset:s;border-top:2px solid var(--ink)}
+.track li{counter-increment:s;padding:20px 20px 28px 0;position:relative}
+.track li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--bg);border:2px solid var(--ink);font:700 15px/1 Archivo,sans-serif;margin:-38px 0 14px}
+.track li:nth-child(5)::before{background:var(--coral);border-color:var(--coral);color:#fff}
+.track li:nth-child(n+5){border-top:2px solid var(--ink);padding-top:20px}
+.track p{color:var(--muted);font-size:16px;margin-top:6px;max-width:34ch}
+@media(min-width:861px){.track li:nth-child(n+5){margin-top:28px}}
+@media(max-width:860px){.head{grid-template-columns:1fr}.track{grid-template-columns:repeat(2,minmax(0,1fr))}.track li:nth-child(n+3){border-top:2px solid var(--ink);margin-top:28px}}
+@media(max-width:520px){.track{grid-template-columns:1fr}.track li:nth-child(n+2){border-top:2px solid var(--ink);margin-top:28px}}
+</style>
+
+<section class="band method" id="method">
+  <div class="wrap">
+    <div class="head">
+      <h2>Eightfold is a process, not a multiplier.</h2>
+      <p class="lede">We won’t promise eight times your pipeline. The name is the eight stages every lead goes through with us, and you can see each one in your weekly report.</p>
+    </div>
+    <ol class="track">
+      {stages.map((s) => <li><h3>{s.name}</h3><p>{s.text}</p></li>)}
+    </ol>
+  </div>
+</section>

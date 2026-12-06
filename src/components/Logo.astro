@@ -1,0 +1,17 @@
+---
+// Octagon split into eight wedges; one wedge is lit. Eight stages, one outcome.
+const { size = 30 } = Astro.props;
+const pts = Array.from({ length: 8 }, (_, i) => {
+  const a = (Math.PI / 8) + (i * Math.PI) / 4;
+  return [16 + 15 * Math.cos(a), 16 + 15 * Math.sin(a)];
+});
+const wedges = pts.map((p, i) => {
+  const q = pts[(i + 1) % 8];
+  return `M16 16L${p[0].toFixed(2)} ${p[1].toFixed(2)}L${q[0].toFixed(2)} ${q[1].toFixed(2)}Z`;
+});
+---
+<svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+  {wedges.map((d, i) => (
+    <path d={d} fill={i === 6 ? '#ff5a36' : 'var(--blue)'} opacity={i === 6 ? 1 : 0.35 + i * 0.08} stroke="var(--bg)" stroke-width="1.2" />
+  ))}
+</svg>

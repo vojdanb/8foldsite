@@ -1,0 +1,66 @@
+---
+import { plans, included, model, dialsPerCaller } from '../data/site';
+const n = (v: number) => v.toLocaleString('en-US');
+---
+<style>
+.pricing{background:var(--blue);color:#fff}
+.pricing .lede{color:#dfe7ff}
+.sheet{margin-top:40px;background:var(--bg);color:var(--ink);border-radius:28px;padding:clamp(8px,2vw,24px) clamp(16px,3vw,40px)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:14px;font-weight:600;color:var(--muted);padding:16px 12px 12px;border-bottom:2px solid var(--ink)}
+td{padding:20px 12px;border-bottom:1px solid var(--line);font-size:18px}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+.callers{font:700 22px/1.1 Archivo,sans-serif;font-stretch:112%}
+.price{font:800 28px/1 Archivo,sans-serif;font-stretch:112%;white-space:nowrap}
+.price small{font:400 14px "Source Sans 3",sans-serif;color:var(--muted)}
+td .btn{min-height:44px;padding:0 18px;font-size:15px;white-space:nowrap}
+.inc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px 64px;margin-top:48px}
+.inc ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px}
+.inc li{padding-left:28px;position:relative}
+.inc li::before{content:"";position:absolute;left:0;top:.45em;width:14px;height:8px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg)}
+.pricing .sample{color:#dfe7ff}
+@media(max-width:860px){.inc{grid-template-columns:1fr}.inc ul{grid-template-columns:1fr}}
+@media(max-width:600px){
+  table{font-size:15px}thead{display:none}
+  tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:18px 0;border-bottom:1px solid var(--line)}
+  tr:last-child{border-bottom:0}
+  td{border:0;padding:0;font-size:15px}
+  td.r{text-align:left}
+  td[data-l]::before{content:attr(data-l) ": ";color:var(--muted)}
+  td.act{grid-column:1/-1;margin-top:10px}td.act .btn{width:100%}
+}
+</style>
+
+<section class="band pricing" id="pricing">
+  <div class="wrap">
+    <h2>Priced per caller. Nothing hidden.</h2>
+    <p class="lede">One caller makes {model.dialsPerDay} dials a day across about {model.dialingDays} dialing days, so {n(dialsPerCaller)} dials a month, for {'$' + n(model.pricePerCaller)}. Need more volume? Add callers.</p>
+
+    <div class="sheet">
+      <table>
+        <thead><tr><th>Callers</th><th class="r">Dials / month</th><th class="r">Expected booked</th><th class="r">Expected held</th><th class="r">Price / month</th><th></th></tr></thead>
+        <tbody>
+          {plans.map((p) => (
+            <tr>
+              <td class="callers">{p.callers} caller{p.callers > 1 ? 's' : ''}</td>
+              <td class="r" data-l="Dials">{n(p.dials)}</td>
+              <td class="r" data-l="Booked">≈{Math.round(p.booked)}</td>
+              <td class="r" data-l="Held">≈{Math.round(p.held)}</td>
+              <td class="r price">${n(p.price)}<small> /mo</small></td>
+              <td class="r act"><a class="btn" href={`#book`} data-plan={p.callers}>Start with {p.callers}</a></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="inc">
+      <h3>Every plan includes</h3>
+      <div>
+        <ul>{included.map((i) => <li>{i}</li>)}</ul>
+        <p class="sample">Sample inclusions. Replace them with what you actually deliver.</p>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Method from '../components/Method.astro';
+import Roi from '../components/Roi.astro';
+import Pricing from '../components/Pricing.astro';
+import Team from '../components/Team.astro';
+import Proof from '../components/Proof.astro';
+import Faq from '../components/Faq.astro';
+import Booking from '../components/Booking.astro';
+import Footer from '../components/Footer.astro';
+---
+<Base title="Eightfold Systems: outsourced cold calling">
+  <Hero />
+  <Method />
+  <Roi />
+  <Pricing />
+  <Team />
+  <Proof />
+  <Faq />
+  <Booking />
+  <Footer />
+
+  <script is:inline>
+  {
+    // One audio player for every play button on the page.
+    const audio = document.getElementById('audio');
+    const player = document.getElementById('player');
+    const bar = document.getElementById('pBar');
+    const msg = document.getElementById('pMsg');
+    const toggle = document.getElementById('pToggle');
+    let current = null;
+
+    const mark = (on) => {
+      document.querySelectorAll('[data-src]').forEach((b) => {
+        const hit = on && b.dataset.src === audio.dataset.src;
+        b.classList.toggle('on', hit);
+        b.closest('.call')?.classList.toggle('on', hit);
+      });
+      toggle.textContent = on ? '❚❚' : '▶';
+      toggle.setAttribute('aria-label', on ? 'Pause' : 'Play');
+    };
+
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-src]'); if (!b) return;
+      if (audio.dataset.src === b.dataset.src && !audio.paused) { audio.pause(); return; }
+      if (audio.dataset.src !== b.dataset.src) { audio.src = b.dataset.src; audio.dataset.src = b.dataset.src; }
+      document.getElementById('pTitle').textContent = b.dataset.title;
+      msg.textContent = 'Loading…'; bar.style.width = '0';
+      player.classList.add('show');
+      audio.play().then(() => { msg.textContent = ''; }).catch(() => {
+        msg.textContent = 'No recording uploaded yet. Add ' + b.dataset.src.split('/').pop() + ' to public/audio.';
+        mark(false);
+      });
+    });
+    audio.addEventListener('play', () => mark(true));
+    audio.addEventListener('pause', () => mark(false));
+    audio.addEventListener('ended', () => mark(false));
+    audio.addEventListener('error', () => { msg.textContent = 'No recording uploaded yet for this caller.'; mark(false); });
+    audio.addEventListener('timeupdate', () => { if (audio.duration) bar.style.width = (audio.currentTime / audio.duration) * 100 + '%'; });
+    toggle.addEventListener('click', () => { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); });
+    document.getElementById('pClose').addEventListener('click', () => { audio.pause(); player.classList.remove('show'); });
+
+    // Caller filters.
+    document.querySelector('.filters')?.addEventListener('click', (e) => {
+      const c = e.target.closest('.chip'); if (!c) return;
+      document.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
+      document.querySelectorAll('.rep').forEach((r) => {
+        r.hidden = c.dataset.f !== 'all' && !r.dataset.focus.split('|').includes(c.dataset.f);
+      });
+    });
+
+    // Caller profiles open in a dialog and get a shareable link: /#rep-ana
+    const openRep = () => {
+      const id = location.hash.slice(1);
+      document.querySelectorAll('dialog[open]').forEach((d) => { if (d.id !== id) d.close(); });
+      const d = id.startsWith('rep-') && document.getElementById(id);
+      if (d && !d.open) d.showModal();
+    };
+    document.addEventListener('click', (e) => {
+      const o = e.target.closest('[data-open]');
+      if (o) { location.hash = 'rep-' + o.dataset.open; return; }
+      if (e.target.closest('[data-close]') || e.target.tagName === 'DIALOG') e.target.closest('dialog').close();
+    });
+    document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', () => {
+      if (location.hash === '#' + d.id) history.replaceState(null, '', location.pathname + location.search);
+    }));
+    window.addEventListener('hashchange', openRep);
+    openRep();
+  }
+  </script>
+</Base>
