@@ -51,7 +51,7 @@ Three orchestrated moments only: the headline shimmer and glow, the hero brief t
 
 ## 3. Logo
 
-The "x8" mark is drawn from Bodoni Moda Black Italic (SIL Open Font Licence) as SVG outlines, kerned slightly tighter than the font's default. It's a free stand-in for Bivkley Black Italic, whose download is licensed for personal use only. The mark sits next to "Eightfold Systems" in the nav and footer, and alone, in paper on an ink tile, as the favicon.
+The "x8" mark is drawn from Bodoni Moda Black Italic (SIL Open Font Licence) as SVG outlines, kerned slightly tighter than the font's default. It's a free stand-in for Bivkley Black Italic, whose download is licensed for personal use only. In the nav and footer the name "Eightfold Systems" is set in the same Bodoni Moda Black Italic, also as SVG outlines on the mark's baseline, so the whole lockup loads no font file. The mark alone, in paper on an ink tile, is the favicon.
 
 ## 4. Layout per page
 
